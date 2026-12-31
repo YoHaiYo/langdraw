@@ -102,8 +102,8 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
-Requires Python 3.11+ and LangGraph 1.x. Contributor guidelines: [AGENTS.md](AGENTS.md).
+Requires Python 3.11+ and LangGraph 1.x. Contributor guidelines: [AGENTS.md](https://github.com/YoHaiYo/langdraw/blob/main/AGENTS.md).
 
 ## 📄 License
 
-[MIT](LICENSE)
+[MIT](https://github.com/YoHaiYo/langdraw/blob/main/LICENSE)

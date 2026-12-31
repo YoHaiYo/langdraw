@@ -23,6 +23,12 @@ dependencies = [
     "pydantic>=2,<3",
 ]
 
+[project.urls]
+Homepage = "https://github.com/YoHaiYo/langdraw"
+Repository = "https://github.com/YoHaiYo/langdraw"
+Issues = "https://github.com/YoHaiYo/langdraw/issues"
+Changelog = "https://github.com/YoHaiYo/langdraw/blob/main/CHANGELOG.md"
+
 [dependency-groups]
 dev = [
     "pytest>=8",
