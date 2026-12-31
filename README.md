@@ -1,4 +1,6 @@
-# 🖍️ langdraw
+<img src="https://raw.githubusercontent.com/YoHaiYo/langdraw/main/assets/logo.svg" alt="langdraw logo" width="88">
+
+# langdraw
 
 [![PyPI](https://img.shields.io/pypi/v/langdraw)](https://pypi.org/project/langdraw/)
 [![Python](https://img.shields.io/pypi/pyversions/langdraw)](https://pypi.org/project/langdraw/)
@@ -7,6 +9,8 @@
 
 **See your LangGraph agent think, live in a browser tab.**
 Local only · no account · one line to start.
+
+langdraw is a **live flow visualizer and debugger for [LangGraph](https://github.com/langchain-ai/langgraph) agents**, installed from PyPI as `langdraw`. It draws the graph your code builds and lights up the path each run takes, with every node's input and output, LLM call and tool call.
 
 > 🚧 **Status: early prototype (0.x).** Usable for day-to-day development; the API may still change.
 

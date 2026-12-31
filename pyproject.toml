@@ -1,6 +1,6 @@
 [project]
 name = "langdraw"
-version = "0.1.1"
+version = "0.1.2"
 description = "Watch your LangGraph agent's flow live in a browser tab. Local, no account, one line to start."
 readme = "README.md"
 authors = [
@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["langgraph", "langchain", "visualization", "agents", "debugging", "developer-tools"]
+keywords = ["langgraph", "langchain", "visualization", "visualizer", "debugger", "agents", "debugging", "observability", "developer-tools"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Developers",

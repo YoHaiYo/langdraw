@@ -9,7 +9,10 @@ from http.server import (
 )
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import (
+    parse_qs,
+    urlsplit,
+)
 
 from langdraw._store import Store
 
@@ -28,15 +31,19 @@ def _make_handler(store: Store) -> type[BaseHTTPRequestHandler]:
 
         def do_GET(self) -> None:
             """Route GET requests."""
-            path = urlsplit(self.path).path
+            url = urlsplit(self.path)
+            path = url.path
             if path in ("/", "/index.html"):
                 self._send(200, "text/html; charset=utf-8", (STATIC_DIR / "index.html").read_bytes())
             elif path == "/api/state":
                 body = json.dumps(store.snapshot(), ensure_ascii=False).encode()
                 self._send(200, "application/json; charset=utf-8", body)
             elif path == "/api/export":
-                body = json.dumps({"schema_version": "0.1", **store.snapshot()}, ensure_ascii=False, indent=2).encode()
+                snapshot = store.snapshot(include_full=True)
+                body = json.dumps({"schema_version": "0.1", **snapshot}, ensure_ascii=False, indent=2).encode()
                 self._send(200, "application/json; charset=utf-8", body, download="langdraw-export.json")
+            elif path == "/api/full":
+                self._send_full(parse_qs(url.query))
             elif path == "/events":
                 self._stream_events()
             else:
@@ -52,6 +59,16 @@ def _make_handler(store: Store) -> type[BaseHTTPRequestHandler]:
                 self.send_header("Content-Disposition", f'attachment; filename="{download}"')
             self.end_headers()
             self.wfile.write(body)
+
+        def _send_full(self, query: dict[str, list[str]]) -> None:
+            """Send the full text of one shortened input or output, as plain text."""
+            run_id = query.get("run", [""])[0]
+            seq = query.get("seq", [""])[0]
+            text = store.get_full(run_id, int(seq)) if seq.isdigit() else None
+            if text is None:
+                self._send(404, "text/plain; charset=utf-8", b"not kept: the run may have been dropped")
+            else:
+                self._send(200, "text/plain; charset=utf-8", text.encode())
 
         def _write_sse(self, message: dict[str, Any]) -> None:
             """Write one Server-Sent Events message and flush it immediately."""

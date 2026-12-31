@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-31
+
+### Added
+- "Show all" button on shortened inputs and outputs; the full text is kept on the server (`/api/full`) and included in the JSON export.
+- Warning badge on nodes (and node visits) where an LLM or tool call failed inside, e.g. a retried 503.
+- Note explaining step numbers when a run continues an existing thread (checkpointer).
+- GitHub link in the viewer header.
+- Project logo (`assets/logo.svg`), shown in the viewer header, the browser tab and the README.
+
+### Changed
+- Long previews keep the start and the end (500 + 1500 characters) instead of only the start, so the newest messages stay visible. Long lists keep their first 10 and last 40 items.
+- README intro now states what langdraw is (a live flow visualizer for LangGraph agents) and PyPI keywords were added, to tell it apart from other projects with the same name.
+
 ## [0.1.1] - 2026-12-31
 
 ### Added
@@ -29,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Events for runs, nodes, LLM calls and tool calls; interrupts distinguished from errors.
 - Single-file viewer: live graph highlighting, run list, node details, timeline, JSON export.
 
-[Unreleased]: https://github.com/YoHaiYo/langdraw/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/YoHaiYo/langdraw/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/YoHaiYo/langdraw/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/YoHaiYo/langdraw/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/YoHaiYo/langdraw/releases/tag/v0.1.0

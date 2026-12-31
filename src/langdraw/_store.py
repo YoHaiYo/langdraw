@@ -24,6 +24,7 @@ class Store:
         self._graphs: dict[str, dict[str, Any]] = {}
         self._runs: deque[dict[str, Any]] = deque(maxlen=max_runs)
         self._subscribers: list[queue.Queue] = []
+        self._full: dict[str, dict[int, str]] = {}  # run_id -> seq -> full text of a shortened preview
 
     def add_graph(self, graph: dict[str, Any]) -> None:
         """Register a graph structure; structures already known are ignored."""
@@ -36,23 +37,51 @@ class Store:
     def add_run(self, run: dict[str, Any]) -> None:
         """Register a new run (its run_start event is added separately)."""
         with self._lock:
+            if len(self._runs) == self._runs.maxlen:
+                self._full.pop(self._runs[0]["run_id"], None)  # the oldest run is about to drop out
             self._runs.append(run)
 
-    def add_event(self, run: dict[str, Any], event: dict[str, Any]) -> None:
-        """Append an event to a run and broadcast it."""
+    def add_event(self, run: dict[str, Any], event: dict[str, Any], full: str | None = None) -> None:
+        """Append an event to a run and broadcast it.
+
+        Args:
+            run: The run the event belongs to.
+            event: The event; its "seq" is assigned here.
+            full: The full text behind a shortened preview. It is kept on the
+                server and fetched on demand, so live messages stay small.
+        """
         with self._lock:
             event["seq"] = next(self._seq)
             if len(run["events"]) < MAX_EVENTS_PER_RUN:
                 run["events"].append(event)
+                if full is not None:
+                    self._full.setdefault(run["run_id"], {})[event["seq"]] = full
             if event["type"] == "run_end":
                 run["status"] = event.get("status", "success")
                 run["duration_ms"] = event.get("t_ms")
             self._publish({"kind": "event", "data": event})
 
-    def snapshot(self) -> dict[str, Any]:
-        """Return a copy of everything recorded so far."""
+    def snapshot(self, include_full: bool = False) -> dict[str, Any]:
+        """Return a copy of everything recorded so far.
+
+        Args:
+            include_full: Add a "full" field to shortened events (used by the export).
+
+        Returns:
+            A dict with "graphs" and "runs".
+        """
         with self._lock:
-            return self._snapshot_unlocked()
+            snap = self._snapshot_unlocked()
+            if include_full:
+                for run in snap["runs"]:
+                    texts = self._full.get(run["run_id"], {})
+                    run["events"] = [{**e, "full": texts[e["seq"]]} if e["seq"] in texts else e for e in run["events"]]
+            return snap
+
+    def get_full(self, run_id: str, seq: int) -> str | None:
+        """Return the full text behind a shortened preview, or None if it is not kept."""
+        with self._lock:
+            return self._full.get(run_id, {}).get(seq)
 
     def subscribe(self) -> tuple[queue.Queue, dict[str, Any]]:
         """Register a live subscriber and atomically return the current snapshot."""

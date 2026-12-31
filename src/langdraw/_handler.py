@@ -25,7 +25,12 @@ from pydantic import BaseModel
 
 from langdraw._store import Store
 
-PREVIEW_LIMIT = 2000
+PREVIEW_HEAD = 500  # characters kept from the start of a long preview
+PREVIEW_TAIL = 1500  # characters kept from the end: the newest messages live there
+FULL_LIMIT = 100_000  # longest full text kept on the server for "Show all"
+LIST_HEAD = 10  # items kept from the start of a long list
+LIST_TAIL = 40  # items kept from the end of a long list
+ERROR_LIMIT = 2000  # characters kept from an error message
 
 
 def _jsonable(obj: Any, depth: int = 0) -> Any:
@@ -47,7 +52,11 @@ def _jsonable(obj: Any, depth: int = 0) -> Any:
     if isinstance(obj, dict):
         return {str(k): _jsonable(v, depth + 1) for k, v in list(obj.items())[:50]}
     if isinstance(obj, (list, tuple, set)):
-        return [_jsonable(v, depth + 1) for v in list(obj)[:50]]
+        items = list(obj)
+        if len(items) > LIST_HEAD + LIST_TAIL:
+            hidden = f"... {len(items) - LIST_HEAD - LIST_TAIL} items hidden ..."
+            items = [*items[:LIST_HEAD], hidden, *items[-LIST_TAIL:]]
+        return [_jsonable(v, depth + 1) for v in items]
     if isinstance(obj, BaseModel):
         try:
             return _jsonable(obj.model_dump(), depth + 1)
@@ -56,15 +65,44 @@ def _jsonable(obj: Any, depth: int = 0) -> Any:
     return repr(obj)
 
 
-def _preview(obj: Any) -> tuple[str, bool]:
-    """Return a truncated JSON preview of `obj` and whether it was truncated."""
+def _cut(text: str, head: int, tail: int) -> str:
+    """Keep the start and the end of `text`, replacing the middle with a marker.
+
+    Args:
+        text: The text to shorten.
+        head: Number of characters to keep from the start.
+        tail: Number of characters to keep from the end.
+
+    Returns:
+        `text` unchanged if it is short enough, otherwise its head, a marker and its tail.
+    """
+    if len(text) <= head + tail:
+        return text
+    hidden = len(text) - head - tail
+    return f"{text[:head]}\n\n... {hidden:,} characters hidden ...\n\n{text[-tail:]}"
+
+
+def _preview(obj: Any) -> tuple[str, str | None]:
+    """Serialize `obj` as JSON and shorten it for display.
+
+    Long text keeps its start and its end, because the newest messages of a
+    state are at the end.
+
+    Args:
+        obj: Any input or output captured from the graph.
+
+    Returns:
+        The preview, and the full text (itself capped at FULL_LIMIT) when the
+        preview is shortened, otherwise None.
+    """
     try:
         text = json.dumps(_jsonable(obj), ensure_ascii=False, indent=2, default=repr)
     except Exception:
         text = repr(obj)
-    if len(text) > PREVIEW_LIMIT:
-        return text[:PREVIEW_LIMIT], True
-    return text, False
+    preview = _cut(text, PREVIEW_HEAD, PREVIEW_TAIL)
+    if preview == text:
+        return text, None
+    return preview, _cut(text, FULL_LIMIT // 5, FULL_LIMIT - FULL_LIMIT // 5)
 
 
 def _guarded(method: Callable[..., None]) -> Callable[..., None]:
@@ -110,8 +148,14 @@ class LangdrawHandler(BaseCallbackHandler):
 
     # ---- helpers ------------------------------------------------------
 
-    def _emit(self, event_type: str, **fields: Any) -> None:
-        """Stamp an event with run id, timestamps and sequence, and record it in the store."""
+    def _emit(self, event_type: str, full: str | None = None, **fields: Any) -> None:
+        """Stamp an event with run id, timestamps and sequence, and record it in the store.
+
+        Args:
+            event_type: The event type, such as "node_start".
+            full: The full text behind a shortened input or output, if any.
+            **fields: Event fields; None values are dropped.
+        """
         if self._run is None:
             return
         now = time.time()
@@ -123,7 +167,9 @@ class LangdrawHandler(BaseCallbackHandler):
             "t_ms": round((now - self._t0) * 1000),
             **{k: v for k, v in fields.items() if v is not None},
         }
-        self._store.add_event(self._run, event)
+        if full is not None:
+            event["truncated"] = True
+        self._store.add_event(self._run, event, full=full)
 
     def _elapsed(self, run_id: UUID) -> int | None:
         """Pop the start time of `run_id` and return the elapsed milliseconds, if known."""
@@ -162,8 +208,8 @@ class LangdrawHandler(BaseCallbackHandler):
                 "events": [],
             }
             self._store.add_run(self._run)
-            text, truncated = _preview(inputs)
-            self._emit("run_start", input=text, truncated=truncated or None)
+            text, full = _preview(inputs)
+            self._emit("run_start", input=text, full=full)
             return
 
         name = kwargs.get("name")
@@ -172,28 +218,28 @@ class LangdrawHandler(BaseCallbackHandler):
             return
         self._nodes[run_id] = node
         self._starts[run_id] = time.time()
-        text, truncated = _preview(inputs)
+        text, full = _preview(inputs)
         self._emit(
             "node_start",
             node=node,
             step=(metadata or {}).get("langgraph_step"),
             input=text,
-            truncated=truncated or None,
+            full=full,
         )
 
     @_guarded
     def on_chain_end(self, outputs: Any, *, run_id: UUID, **kwargs: Any) -> None:
         """Record a node end or the run end."""
         if run_id == self._root_id:
-            text, truncated = _preview(outputs)
+            text, full = _preview(outputs)
             status = "interrupted" if self._interrupted else "success"
-            self._emit("run_end", status=status, output=text, truncated=truncated or None)
+            self._emit("run_end", status=status, output=text, full=full)
             return
         node = self._nodes.pop(run_id, None)
         if node is None:
             return
-        text, truncated = _preview(outputs)
-        self._emit("node_end", node=node, duration_ms=self._elapsed(run_id), output=text, truncated=truncated or None)
+        text, full = _preview(outputs)
+        self._emit("node_end", node=node, duration_ms=self._elapsed(run_id), output=text, full=full)
 
     @_guarded
     def on_chain_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
@@ -218,11 +264,11 @@ class LangdrawHandler(BaseCallbackHandler):
             return
         duration = self._elapsed(run_id)
         if interrupted:
-            self._emit("node_interrupt", node=node, duration_ms=duration, output=repr(error)[:PREVIEW_LIMIT])
+            self._emit("node_interrupt", node=node, duration_ms=duration, output=repr(error)[:ERROR_LIMIT])
         elif bubbling:
-            self._emit("node_end", node=node, duration_ms=duration, output=repr(error)[:PREVIEW_LIMIT])
+            self._emit("node_end", node=node, duration_ms=duration, output=repr(error)[:ERROR_LIMIT])
         else:
-            self._emit("node_error", node=node, duration_ms=duration, error=repr(error)[:PREVIEW_LIMIT])
+            self._emit("node_error", node=node, duration_ms=duration, error=repr(error)[:ERROR_LIMIT])
 
     # ---- LLM calls -----------------------------------------------------
 
@@ -245,8 +291,8 @@ class LangdrawHandler(BaseCallbackHandler):
         node = self._node_of(metadata)
         self._llm_nodes[run_id] = node
         self._starts[run_id] = time.time()
-        text, truncated = _preview(prompt)
-        self._emit("llm_start", node=node, model=str(model), input=text, truncated=truncated or None)
+        text, full = _preview(prompt)
+        self._emit("llm_start", node=node, model=str(model), input=text, full=full)
 
     @_guarded
     def on_chat_model_start(
@@ -288,21 +334,21 @@ class LangdrawHandler(BaseCallbackHandler):
             usage = getattr(message, "usage_metadata", None)
             if usage:
                 tokens = {"input": usage.get("input_tokens"), "output": usage.get("output_tokens")}
-        text, truncated = _preview(output)
+        text, full = _preview(output)
         self._emit(
             "llm_end",
             node=node,
             duration_ms=self._elapsed(run_id),
             tokens=tokens,
             output=text,
-            truncated=truncated or None,
+            full=full,
         )
 
     @_guarded
     def on_llm_error(self, error: BaseException, *, run_id: UUID, **kwargs: Any) -> None:
         """Record a failed LLM call."""
         node = self._llm_nodes.pop(run_id, None)
-        self._emit("llm_error", node=node, duration_ms=self._elapsed(run_id), error=repr(error)[:PREVIEW_LIMIT])
+        self._emit("llm_error", node=node, duration_ms=self._elapsed(run_id), error=repr(error)[:ERROR_LIMIT])
 
     # ---- tools ---------------------------------------------------------
 
@@ -322,21 +368,21 @@ class LangdrawHandler(BaseCallbackHandler):
         node = self._node_of(metadata)
         self._tool_names[run_id] = (node, tool)
         self._starts[run_id] = time.time()
-        text, truncated = _preview(inputs if inputs is not None else input_str)
-        self._emit("tool_start", node=node, tool=tool, input=text, truncated=truncated or None)
+        text, full = _preview(inputs if inputs is not None else input_str)
+        self._emit("tool_start", node=node, tool=tool, input=text, full=full)
 
     @_guarded
     def on_tool_end(self, output: Any, *, run_id: UUID, **kwargs: Any) -> None:
         """Record a tool result."""
         node, tool = self._tool_names.pop(run_id, (None, "tool"))
-        text, truncated = _preview(output)
+        text, full = _preview(output)
         self._emit(
             "tool_end",
             node=node,
             tool=tool,
             duration_ms=self._elapsed(run_id),
             output=text,
-            truncated=truncated or None,
+            full=full,
         )
 
     @_guarded
@@ -346,8 +392,6 @@ class LangdrawHandler(BaseCallbackHandler):
         duration = self._elapsed(run_id)
         if isinstance(error, GraphInterrupt):
             # e.g. a human-in-the-loop tool calling interrupt(): waiting, not failing.
-            self._emit(
-                "tool_interrupt", node=node, tool=tool, duration_ms=duration, output=repr(error)[:PREVIEW_LIMIT]
-            )
+            self._emit("tool_interrupt", node=node, tool=tool, duration_ms=duration, output=repr(error)[:ERROR_LIMIT])
             return
-        self._emit("tool_error", node=node, tool=tool, duration_ms=duration, error=repr(error)[:PREVIEW_LIMIT])
+        self._emit("tool_error", node=node, tool=tool, duration_ms=duration, error=repr(error)[:ERROR_LIMIT])

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>langdraw</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Crect width='64' height='64' rx='14' fill='%230f1115'/%3E %3Cpath d='M42 13 V49' stroke='%233fbf7f' stroke-width='5' stroke-linecap='round'/%3E %3Ccircle cx='28' cy='38' r='11' fill='none' stroke='%233fbf7f' stroke-width='5'/%3E %3Ccircle cx='42' cy='13' r='8' fill='%23f5b942' opacity='.18'/%3E %3Ccircle cx='42' cy='13' r='5' fill='%23f5b942'/%3E %3C/svg%3E">
 <style>
   :root {
     --bg: #0f1115; --panel: #161a21; --line: #262c36; --text: #d8dde6; --muted: #8590a2;
@@ -25,7 +26,9 @@
     grid-template-areas: "top top top top" "runs canvas timeline side"; }
   header { grid-area: top; display: flex; align-items: center; gap: 14px; padding: 0 14px;
     border-bottom: 1px solid var(--line); background: var(--panel); }
-  header b { font-size: 14px; letter-spacing: .3px; }
+  header .brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; border: 0; padding: 0; background: none; }
+  header .brand svg { width: 24px; height: 24px; display: block; margin: 0; }
+  header .brand b { font-size: 15px; letter-spacing: -.2px; } header .brand b span { color: var(--ok); }
   header .spacer { flex: 1; }
   header select, header a, header label { color: var(--text); background: var(--bg); border: 1px solid var(--line);
     border-radius: 6px; padding: 4px 8px; font: inherit; text-decoration: none; }
@@ -88,7 +91,16 @@
   pre { margin: 0; padding: 8px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
     max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12px/1.4 ui-monospace, Consolas, monospace; }
   pre.err { color: var(--err); }
-  .trunc { color: var(--run); font-size: 11px; }
+  .trunc { color: var(--run); font-size: 11px; text-transform: none; letter-spacing: 0; }
+  .more { margin-left: 6px; color: var(--accent); font-size: 11px; text-transform: none; letter-spacing: 0; text-decoration: none; }
+  .more:hover { text-decoration: underline; }
+  .note { margin: 0 0 12px; padding: 7px 10px; border: 1px solid var(--line); border-left: 3px solid var(--run);
+    border-radius: 6px; background: #12161c; color: var(--muted); font-size: 12px; }
+  .badge.warn { color: var(--run); }
+  .n .wb { fill: var(--run); stroke: none; } .n .wt { fill: #1d232d; font-size: 10px; font-weight: 700; }
+  header a.gh { display: inline-flex; align-items: center; gap: 6px; }
+  header a.gh:hover { border-color: var(--accent); }
+  header a.gh svg { width: 15px; height: 15px; fill: currentColor; display: block; margin: 0; }
   .sub-ev { margin: 6px 0 0; padding-left: 10px; border-left: 2px solid var(--line); }
   /* Inline SVG icons (sprite at the top of the body): no network needed. */
   svg.ic { display: inline-block; width: 1.1em; height: 1.1em; margin: 0; vertical-align: -0.18em;
@@ -131,7 +143,7 @@
 </svg>
 <div id="app">
   <header>
-    <b>langdraw</b>
+    <span class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0f1115"/> <path d="M42 13 V49" stroke="#3fbf7f" stroke-width="5" stroke-linecap="round"/> <circle cx="28" cy="38" r="11" fill="none" stroke="#3fbf7f" stroke-width="5"/> <circle cx="42" cy="13" r="8" fill="#f5b942" opacity=".18"/> <circle cx="42" cy="13" r="5" fill="#f5b942"/></svg><b>lang<span>draw</span></b></span>
     <span><span id="conn" class="dot"></span> <span id="connText" class="meta">connecting…</span></span>
 
     <div class="legend">
@@ -145,6 +157,7 @@
     <select id="graphSel" title="graph"></select>
     <label><input type="checkbox" id="follow" checked> Follow latest run</label>
     <a href="/api/export" title="Download structure and runs as JSON">Export JSON</a>
+    <a class="gh" href="https://github.com/YoHaiYo/langdraw" target="_blank" rel="noopener" title="langdraw on GitHub: docs, issues, stars"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
   </header>
   <aside id="runs"><h3>Runs</h3><div id="runList"></div></aside>
   <main id="canvas">
@@ -171,7 +184,8 @@
 </div>
 <script>
 const NODE_W = 150, NODE_H = 42, LAYER_GAP = 96, COL_GAP = 56, PAD = 40;
-const S = { graphs: {}, graphOrder: [], runs: [], runId: null, graphId: null, nodeId: null, sel: null, follow: true, connected: false };
+const S = { graphs: {}, graphOrder: [], runs: [], runId: null, graphId: null, nodeId: null, sel: null, follow: true, connected: false,
+            full: {}, shown: new Set(), visitOpen: {} };  // full texts fetched, blocks showing all, visits toggled by hand
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const fmtMs = (ms) => ms == null ? "" : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(2)}s`;
@@ -281,8 +295,8 @@ function edgePath(e, L, backIndex) {
 // ---------- run state derived from events ----------
 /** Derive node states, traversed edges, visit counts and used tools from a run's events. */
 function runState(run, g) {
-  const nodes = {}, edges = {}, visits = {}, tools = {};
-  if (!run || run.graph_id !== g.graph_id) return { nodes, edges, visits, tools, live: null };
+  const nodes = {}, edges = {}, visits = {}, tools = {}, warns = {};
+  if (!run || run.graph_id !== g.graph_id) return { nodes, edges, visits, tools, warns, live: null };
   const has = (s, t) => g.edges.some((e) => e.source === s && e.target === t);
   let prev = "__start__", live = null;
   nodes["__start__"] = "visited";
@@ -294,12 +308,13 @@ function runState(run, g) {
     else if (e.type === "node_error") { nodes[e.node] = "error"; live = null; }
     else if (e.type === "node_interrupt") { nodes[e.node] = "interrupted"; live = null; }
     else if (e.type === "tool_start" && e.node) { (tools[e.node] ||= new Set()).add(e.tool); }
+    else if ((e.type === "llm_error" || e.type === "tool_error") && e.node) { warns[e.node] = (warns[e.node] || 0) + 1; }
     else if (e.type === "run_end" && e.status === "success") {
       if (has(prev, "__end__")) edges[prev + ">__end__"] = true;
       nodes["__end__"] = "visited";
     }
   }
-  return { nodes, edges, visits, tools, live: run.status === "running" ? live : null };
+  return { nodes, edges, visits, tools, warns, live: run.status === "running" ? live : null };
 }
 
 // ---------- render ----------
@@ -362,6 +377,7 @@ function renderGraph() {
       <text x="${NODE_W / 2}" y="${sub ? NODE_H / 2 - 7 : NODE_H / 2}">${esc(label)}</text>
       ${sub ? `<text class="sub" x="${NODE_W / 2}" y="${NODE_H / 2 + 9}">🔧 ${esc(sub.length > 22 ? sub.slice(0, 21) + "…" : sub)}</text>` : ""}
       ${st.visits[n.id] > 1 ? `<text class="count" x="${NODE_W - 12}" y="11">×${st.visits[n.id]}</text>` : ""}
+      ${st.warns[n.id] ? `<g><title>${st.warns[n.id]} LLM/tool error(s) inside this node</title><circle class="wb" cx="12" cy="11" r="7"/><text class="wt" x="12" y="11.5">!</text></g>` : ""}
     </g>`;
   }
   svg.innerHTML = html;
@@ -408,10 +424,14 @@ function selectEvent(i) {
   document.querySelector("#side .hit")?.scrollIntoView({ block: "nearest" });
 }
 
-/** Return a labelled <pre> block, or nothing when the text is empty. */
-function block(label, text, truncated, cls = "") {
+/** Return a labelled <pre> block for one field of an event, with "Show all" when the preview was shortened. */
+function block(label, e, field, cls = "") {
+  const text = e?.[field];
   if (text == null || text === "") return "";
-  return `<div class="label">${label} ${truncated ? `<span class="trunc">(truncated)</span>` : ""}</div><pre class="${cls}">${esc(text)}</pre>`;
+  const key = `${e.run_id}:${e.seq}`, long = e.truncated && field !== "error", all = long && S.shown.has(key);
+  const more = long ? `<a href="#" class="more" data-full="${key}">${all ? "Show less" : "Show all"}</a>` : "";
+  return `<div class="label">${label} ${long && !all ? `<span class="trunc">(shortened)</span>` : ""}${more}</div>
+    <pre class="${cls}">${esc(all ? S.full[key] : text)}</pre>`;
 }
 
 /** Render the details panel: the run summary, or every visit of the selected node. */
@@ -424,9 +444,10 @@ function renderSide() {
     side.innerHTML = `<h2>Run <span class="badge s-${run.status}">${run.status}</span></h2>
       <div class="meta">${esc(run.graph_name || g.name)} · ${fmtTime(run.started_at)} · ${fmtMs(run.duration_ms) || "running…"}</div>
       <div class="meta">Click a node to see its inputs and outputs.</div>
-      ${block("Input", start?.input, start?.truncated)}
-      ${block("Output", end?.output, end?.truncated)}
-      ${block("Error", end?.error, false, "err")}`;
+      ${stepNote(run)}
+      ${block("Input", start, "input")}
+      ${block("Output", end, "output")}
+      ${block("Error", end, "error", "err")}`;
     return;
   }
   // node detail: one <details> per visit, with nested LLM/tool calls
@@ -442,27 +463,56 @@ function renderSide() {
     const cls = `sub-ev${i === sel ? " hit" : ""}`;
     if (!e.type.endsWith("_start")) {
       return `<div class="${cls}"><span class="ty ${e.type}">${e.type}</span> ${describe(e)}
-        ${block("output", e.output, e.truncated)}${block("error", e.error, false, "err")}</div>`;
+        ${block("output", e, "output")}${block("error", e, "error", "err")}</div>`;
     }
-    return `<div class="${cls}"><span class="ty ${e.type}">${e.type}</span> ${describe(e)}${block("input", e.input, e.truncated)}</div>`;
+    return `<div class="${cls}"><span class="ty ${e.type}">${e.type}</span> ${describe(e)}${block("input", e, "input")}</div>`;
   };
   side.innerHTML = `<h2>${esc(S.nodeId)}</h2>
     <div class="meta">Ran ${visits.length}× in this run · <a href="#" id="clearNode" style="color:var(--accent)">Back to run summary</a></div>
+    ${stepNote(run)}
     ${visits.length ? "" : `<div class="empty">This node was not visited in this run.</div>`}
     ${visits.map((v, i) => {
       const status = !v.end ? "running" : v.end.type === "node_error" ? "error" : v.end.type === "node_interrupt" ? "interrupted" : "success";
-      const open = hit >= 0 ? i === hit : i === visits.length - 1;
-      return `<details class="${i === hit ? "hit" : ""}" ${open ? "open" : ""}><summary>step ${v.start.step ?? "?"}
-        <span class="badge s-${status}">${status}</span><span class="meta">${fmtMs(v.end?.duration_ms)}</span></summary>
-        <div class="body">${block("input (state)", v.start.input, v.start.truncated)}
+      const vkey = `${run.run_id}:${v.start.seq}`, errs = v.subs.filter(([e]) => e.type.endsWith("_error")).length;
+      const open = i === hit || (S.visitOpen[vkey] ?? (hit < 0 && i === visits.length - 1));
+      return `<details class="${i === hit ? "hit" : ""}" data-v="${vkey}" ${open ? "open" : ""}><summary>step ${v.start.step ?? "?"}
+        <span class="badge s-${status}">${status}</span>${errs ? `<span class="badge warn" title="An LLM or tool call failed inside this visit (it may have been retried)">! ${errs} error${errs > 1 ? "s" : ""} inside</span>` : ""}
+        <span class="meta">${fmtMs(v.end?.duration_ms)}</span></summary>
+        <div class="body">${block("input (state)", v.start, "input")}
           ${v.subs.map(subHtml).join("")}
-          ${block("output", v.end?.output, v.end?.truncated)}${block("error", v.end?.error, false, "err")}</div></details>`;
+          ${block("output", v.end, "output")}${block("error", v.end, "error", "err")}</div></details>`;
     }).join("")}`;
   const clear = $("clearNode");
   if (clear) clear.onclick = (ev) => { ev.preventDefault(); S.nodeId = null; S.sel = null; render(); };
 }
 
+/** Explain step numbers when the run continued an existing thread, or return nothing. */
+function stepNote(run) {
+  const first = run.events.find((e) => e.type === "node_start")?.step;
+  if (!(first > 1)) return "";
+  return `<div class="note">Steps start at ${first}: this run continued an existing thread (checkpointer),
+    so LangGraph kept counting from earlier runs. The state also includes messages from those runs.</div>`;
+}
+
 // ---------- interactions ----------
+$("side").addEventListener("click", async (ev) => {
+  const sum = ev.target.closest("summary");
+  if (sum) { const d = sum.parentElement; S.visitOpen[d.dataset.v] = !d.open; return; }  // remember hand-toggled visits
+  const a = ev.target.closest("[data-full]"); if (!a) return;
+  ev.preventDefault();
+  const key = a.dataset.full;
+  if (S.shown.has(key)) { S.shown.delete(key); render(); return; }
+  if (S.full[key] === undefined) {
+    const [run, seq] = key.split(":");
+    a.textContent = "Loading…";
+    try {
+      const res = await fetch(`/api/full?run=${encodeURIComponent(run)}&seq=${seq}`);
+      if (!res.ok) throw new Error(res.status);
+      S.full[key] = await res.text();
+    } catch { a.textContent = "Not available"; return; }
+  }
+  S.shown.add(key); render();
+});
 $("runList").addEventListener("click", (ev) => {
   const el = ev.target.closest("[data-run]"); if (!el) return;
   const run = S.runs.find((r) => r.run_id === el.dataset.run);
