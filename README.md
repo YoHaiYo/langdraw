@@ -1,5 +1,10 @@
 # 🖍️ langdraw
 
+[![PyPI](https://img.shields.io/pypi/v/langdraw)](https://pypi.org/project/langdraw/)
+[![Python](https://img.shields.io/pypi/pyversions/langdraw)](https://pypi.org/project/langdraw/)
+[![CI](https://github.com/YoHaiYo/langdraw/actions/workflows/ci.yml/badge.svg)](https://github.com/YoHaiYo/langdraw/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/YoHaiYo/langdraw/blob/main/LICENSE)
+
 **See your LangGraph agent think, live in a browser tab.**
 Local only · no account · one line to start.
 
@@ -27,7 +32,7 @@ Instead of reading code to guess what happens, you see what happened.
 
 | | |
 | --- | --- |
-| ⚡ **Zero setup** | `pip install` plus at most one line. Ultimately, zero code changes. |
+| ⚡ **Zero setup** | One install plus at most one line. Ultimately, zero code changes. |
 | 🔒 **Local only** | No cloud, no account, no API key. Nothing leaves your machine. |
 | 🎯 **Only what you need** | Collect exactly the events needed to draw the flow. Not an "everything" platform. |
 | 🏃 **Your app, as usual** | Observe your own script, FastAPI server or test run. No separate server to host the graph. |
@@ -40,9 +45,14 @@ langdraw is not a replacement for Langfuse or LangSmith; it is the tool you keep
 
 ## 🚀 Quick start
 
+**1. Install**
+
 ```bash
-pip install langdraw        # not on PyPI yet, for now: pip install -e path/to/langdraw
+uv add langdraw        # uv project
+pip install langdraw   # or with pip
 ```
+
+**2. Add one line** before your graph runs
 
 ```python
 import langdraw
@@ -50,12 +60,15 @@ import langdraw
 langdraw.start()  # viewer at http://127.0.0.1:7777
 ```
 
-Call `start()` anywhere before your graph runs, in the same process. Graphs compiled earlier are picked up too.
-Then run your script, FastAPI app or tests as you normally do.
+**3. Run your app as usual** (script, FastAPI server or tests), open http://127.0.0.1:7777 and watch your graph light up.
 
-🧪 Try it without an API key (a toy agent with a fake LLM, running every few seconds):
+> 💡 Call `start()` in the same process that runs the graph. Graphs compiled before `start()` are picked up too.
+
+🧪 **Try it without an API key.** Clone the repo and run the demo, a toy agent with a fake LLM that runs every few seconds:
 
 ```bash
+git clone https://github.com/YoHaiYo/langdraw.git
+cd langdraw
 uv run python examples/demo.py --open
 ```
 

@@ -8,13 +8,14 @@ Usage:
 import os
 import sys
 import webbrowser
+from importlib.metadata import version
 
 from langdraw._patch import install
 from langdraw._server import serve
 from langdraw._store import Store
 
 __all__ = ["start"]
-__version__ = "0.0.1"
+__version__ = version("langdraw")  # single source of truth: pyproject.toml
 
 _url: str | None = None
 

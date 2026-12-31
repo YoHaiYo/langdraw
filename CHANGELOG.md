@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- `langdraw.__version__` now reports the installed package version (0.1.0 reported "0.0.1").
+
 ## [0.1.0] - 2026-12-31
 
 ### Added

@@ -1,4 +1,4 @@
-"""Demo: a toy ReAct-style graph (fake LLM, no API key) that runs every few seconds.
+"""Demo: a toy ReAct-style graph (fake LLM, no API key) that runs once per page load.
 
 Run from the repository root:
     uv run python examples/demo.py --open
@@ -29,6 +29,7 @@ from langgraph.graph import (
 from langgraph.graph.message import add_messages
 
 import langdraw
+from langdraw._store import Store
 
 QUESTIONS = ["What is the weather in Seoul?", "What is 123 * 45?", "What is LangGraph?", "Summarize today's news"]
 llm = FakeListChatModel(responses=["Let me use a tool.", "Here is what I found.", "I can answer that directly."])
@@ -123,11 +124,36 @@ def build_graph():
 graph = build_graph()
 
 
-async def main(interval: float, runs: int, open_browser: bool) -> None:
-    """Start the viewer and keep running the graph."""
-    langdraw.start(open_browser=open_browser)
+def run_on_page_load(loop: asyncio.AbstractEventLoop) -> asyncio.Queue:
+    """Queue a trigger each time a viewer page connects (demo only, not public API).
+
+    Args:
+        loop: The event loop that consumes the triggers.
+
+    Returns:
+        A queue that receives one item per page load or reload.
+    """
+    triggers: asyncio.Queue = asyncio.Queue()
+    original = Store.subscribe
+
+    def subscribe(self: Store):
+        """Subscribe as usual, then ask the demo for one run."""
+        result = original(self)
+        loop.call_soon_threadsafe(triggers.put_nowait, None)
+        return result
+
+    Store.subscribe = subscribe
+    return triggers
+
+
+async def main(open_browser: bool) -> None:
+    """Start the viewer and run the graph once per page load."""
+    triggers = run_on_page_load(asyncio.get_running_loop())
+    url = langdraw.start(open_browser=open_browser)
+    print(f"Open {url}: each page load or reload runs the graph once. Ctrl+C to stop.")
     count = 0
-    while runs == 0 or count < runs:
+    while True:
+        await triggers.get()
         count += 1
         payload = {"messages": [HumanMessage(content=random.choice(QUESTIONS))], "tool_rounds": 0}
         try:
@@ -137,16 +163,13 @@ async def main(interval: float, runs: int, open_browser: bool) -> None:
                 await graph.ainvoke(payload)
         except ValueError as exc:
             print(f"run {count} failed: {exc}")
-        await asyncio.sleep(interval)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interval", type=float, default=3.0, help="seconds between runs")
-    parser.add_argument("--runs", type=int, default=0, help="stop after N runs (0 = forever)")
     parser.add_argument("--open", action="store_true", help="open the browser")
     args = parser.parse_args()
     try:
-        asyncio.run(main(args.interval, args.runs, args.open))
+        asyncio.run(main(args.open))
     except KeyboardInterrupt:
         pass
