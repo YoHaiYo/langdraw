@@ -1,6 +1,6 @@
 [project]
 name = "langdraw"
-version = "0.1.0"
+version = "0.1.1"
 description = "Watch your LangGraph agent's flow live in a browser tab. Local, no account, one line to start."
 readme = "README.md"
 authors = [
