@@ -14,7 +14,7 @@ langdraw is a **live flow visualizer and debugger for [LangGraph](https://github
 
 > 🚧 **Status: early prototype (0.x).** Usable for day-to-day development; the API may still change.
 
-<!-- TODO: demo GIF — terminal running the app on the left, the graph lighting up on the right -->
+![langdraw demo: a run lights up the graph live, then the timeline is stepped through with the arrow keys](https://raw.githubusercontent.com/YoHaiYo/langdraw/main/assets/demo.gif)
 
 ## 🎯 Why langdraw
 
